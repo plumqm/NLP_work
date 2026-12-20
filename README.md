@@ -1,0 +1,50 @@
+# 基于多层次语义表示与大语言模型的中文短文本匹配研究
+
+自然语言理解课程设计第 8 题。输入两个金融问句，判断用户意图是否相同。1 表示相同，0 表示不同。重点研究词面重合度对误判的影响。
+
+## 本地运行
+
+在项目根目录使用 Apple Silicon Mac、Python 3.10、uv。脚本可重复运行。重新训练会覆盖同名权重和验证结果。
+
+```bash
+uv venv --python 3.10
+source .venv/bin/activate
+uv pip install -r requirements.txt
+bash fetch.sh
+python corpus.py
+bash fetch.sh bert
+python experiment.py tfidf siamese bert
+python compare.py --pair '如何注销银行卡' '银行卡怎么取消'
+python audit.py
+```
+
+已有权重时直接运行 compare.py 即可。用 --methods tfidf 可单独运行统计方法。TF-IDF 输出余弦相似度，神经网络输出正类 softmax 分值，分数不可跨模型直接比较。
+
+## 数据与公平性
+
+使用 [CLUE 的 AFQMC](https://github.com/CLUEbenchmark/CLUE#1-afqmc-蚂蚁金融语义相似度-ant-financial--question-matching-corpus)，由 fetch.sh 下载官方压缩包并校验 SHA-256。公开下载包没有单独的许可文件，仅用于本地课程实验，不随仓库分发。提交前需再核实使用条款。模型同样仅提供下载脚本。
+
+- 去除空白，按交换顺序后仍视作同一对的规则去重，优先保留训练集首次出现的记录。训练集删除 2 对重复，无标签冲突。单个问句仍可能在不同集合中与其他问句组合。
+- 官方 test 缺少标签。按随机种子 2026 分层划分官方 train，训练 31,332 对（正例 9,649），验证 3,000 对（正例 924）。从官方 dev 分层抽 500 对（正例 155）作为课程独立测试集，控制本地大模型推理成本。不可与官方榜单直接比较。
+- 所有连续分数在验证集选正类 F1 最大的阈值，分数达到阈值即预测相同。神经模型按验证 F1 选轮次。混淆矩阵行是真值、列是预测，顺序为 0、1。记录 Accuracy、Precision、Recall、F1。验证结果有选择偏差，不能作为最终泛化成绩。
+- audit.py 只读训练和验证数据。用字符集合 Jaccard ≥ 0.5 定义高重合负例，< 0.25 定义低重合正例。误判明细留在本机 data 目录，汇总见 results。两组是探索性分析。
+
+## 四种方法
+
+1. 字符 TF-IDF 取一元和二元片段，最小文档频数 2，只用训练问句拟合词表和 IDF。
+2. 共享权重的 Siamese-BiLSTM。每问最多 32 字，双向编码后掩码最大池化，拼接绝对差与逐元素乘积进行分类。学习率 0.003。
+3. [UER 中文 RoBERTa 两层版](https://huggingface.co/uer/chinese_roberta_L-2_H-128) 使用 BERT 句对分类架构，最多 64 个 token，学习率 0.00005。两个训练模型均用 AdamW、批量 128、3 轮，优先 MPS。不同设备与算子可能带来数值差异。
+4. [Qwen3-4B MLX 4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) 零样本、关闭思考、贪心解码、至多 4 个新 token。完整模板在 compare.py。只接受 0 或 1，异常输出中止并提示。预训练可能接触公开语料，报告需讨论污染风险。
+
+### 大模型与最终评测
+
+先验证本地模型能输出合规标签。下列最后一条仅在所有方法和阈值固定后执行。运行耗时包含模型加载与预处理。
+
+```bash
+uv pip install mlx-lm -c requirements.txt
+bash fetch.sh qwen
+python compare.py --pair '怎么还款' '如何办理还款' --methods qwen
+python compare.py --final --methods tfidf siamese bert qwen
+```
+
+最终结果写入 results/final.json。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。

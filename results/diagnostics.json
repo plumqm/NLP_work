@@ -1,0 +1,32 @@
+{
+  "tfidf": {
+    "high_overlap_negative": {
+      "n": 365,
+      "errors": 356
+    },
+    "low_overlap_positive": {
+      "n": 8,
+      "errors": 3
+    }
+  },
+  "siamese": {
+    "high_overlap_negative": {
+      "n": 365,
+      "errors": 282
+    },
+    "low_overlap_positive": {
+      "n": 8,
+      "errors": 4
+    }
+  },
+  "bert": {
+    "high_overlap_negative": {
+      "n": 365,
+      "errors": 286
+    },
+    "low_overlap_positive": {
+      "n": 8,
+      "errors": 2
+    }
+  }
+}
