@@ -8,7 +8,7 @@ from time import perf_counter
 from corpus import dump, read
 from experiment import score, tfidf
 
-NAMES = ("tfidf", "siamese", "bert", "qwen")
+NAMES = ("tfidf", "svm", "siamese", "bert", "qwen")
 
 
 def prompt(a, b):
@@ -47,6 +47,14 @@ def infer(name, rows):
     fit = read("fit")
     if name == "tfidf":
         return tfidf(rows, fit), threshold
+    if name == "svm":
+        import joblib
+        from scipy.sparse import hstack
+
+        v, clf = joblib.load("models/svm.joblib")
+        X = v.transform([s for row in rows for s in row[:2]])
+        Z = hstack([abs(X[0::2] - X[1::2]), X[0::2].multiply(X[1::2])]).tocsr()
+        return clf.decision_function(Z), threshold
     import torch
 
     from neural import build, predict
@@ -64,11 +72,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--pair", nargs=2)
     mode.add_argument("--final", action="store_true")
-    parser.add_argument("--methods", nargs="+", choices=NAMES, default=NAMES[:3])
+    parser.add_argument("--methods", nargs="+", choices=NAMES, default=NAMES[:4])
     args = parser.parse_args()
     if args.final:
-        if set(args.methods) != set(NAMES):
-            parser.error("最终评测请用 --methods tfidf siamese bert qwen")
         rows = read("holdout")
     else:
         a, b = ["".join(s.split()) for s in args.pair]

@@ -14,6 +14,7 @@ bash fetch.sh
 python corpus.py
 bash fetch.sh bert
 python experiment.py tfidf siamese bert
+python svm_exp.py
 python compare.py --pair '如何注销银行卡' '银行卡怎么取消'
 python audit.py
 ```
@@ -32,19 +33,20 @@ python audit.py
 ## 四种方法
 
 1. 字符 TF-IDF 取一元和二元片段，最小文档频数 2，只用训练问句拟合词表和 IDF。
-2. 共享权重的 Siamese-BiLSTM。每问最多 32 字，双向编码后掩码最大池化，拼接绝对差与逐元素乘积进行分类。学习率 0.003。
-3. [UER 中文 RoBERTa 两层版](https://huggingface.co/uer/chinese_roberta_L-2_H-128) 使用 BERT 句对分类架构，最多 64 个 token，学习率 0.00005。两个训练模型均用 AdamW、批量 128、3 轮，优先 MPS。不同设备与算子可能带来数值差异。
-4. [Qwen3-4B MLX 4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) 零样本、关闭思考、贪心解码、至多 4 个新 token。完整模板在 compare.py。只接受 0 或 1，异常输出中止并提示。预训练可能接触公开语料，报告需讨论污染风险。
+2. TF-IDF 差异和乘积特征 + 线性 SVM。
+3. 共享权重的 Siamese-BiLSTM。每问最多 32 字，双向编码后掩码最大池化，拼接绝对差与逐元素乘积进行分类。学习率 0.003。
+4. [UER 中文 RoBERTa 两层版](https://huggingface.co/uer/chinese_roberta_L-2_H-128) 使用 BERT 句对分类架构，最多 64 个 token，学习率 0.00005。两个训练模型均用 AdamW、批量 128、3 轮，优先 MPS。不同设备与算子可能带来数值差异。
+5. [Qwen3-4B MLX 4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) 零样本、关闭思考、贪心解码、至多 4 个新 token。完整模板在 compare.py。只接受 0 或 1，异常输出中止并提示。预训练可能接触公开语料，报告需讨论污染风险。
 
 ### 大模型与最终评测
 
 先验证本地模型能输出合规标签。下列最后一条仅在所有方法和阈值固定后执行。运行耗时包含模型加载与预处理。
 
 ```bash
-uv pip install mlx-lm -c requirements.txt
+uv pip install mlx-lm
 bash fetch.sh qwen
 python compare.py --pair '怎么还款' '如何办理还款' --methods qwen
-python compare.py --final --methods tfidf siamese bert qwen
+python compare.py --final --methods tfidf svm siamese bert qwen
 ```
 
-最终结果写入 results/final.json。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
+最终结果写入 results/final.json。`make_video.py` 根据实际命令行输出和结果生成 3 分钟演示视频，属于脚本化展示，运行前需安装 `pillow` 和 `imageio-ffmpeg`。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
