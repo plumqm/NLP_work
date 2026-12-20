@@ -31,7 +31,7 @@ for a, b in cmds:
     output = (
         subprocess.run(
             [
-                "data/pilot/bin/python",
+                ".venv/bin/python",
                 "compare.py",
                 "--pair",
                 a,
@@ -41,6 +41,7 @@ for a, b in cmds:
                 "svm",
                 "siamese",
                 "bert",
+                "qwen",
             ],
             capture_output=True,
             text=True,
@@ -93,7 +94,7 @@ for (title, lines), seconds in zip(slides, slide_secs):
             d.text(
                 (70, y), line, font=small if len(line) > 35 else font, fill="#162c45"
             )
-        y += 70
+        y += 58
     d.text(
         (70, 668),
         "中文短文本匹配课程设计 · 根据实际程序输出生成",

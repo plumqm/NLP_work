@@ -23,8 +23,26 @@ def qwen(rows):
     from mlx_lm.sample_utils import make_sampler
 
     model, tok = load("models/qwen")
+    import mlx.core as mx
+
+    ids = [tok.encode(str(i), add_special_tokens=False) for i in (0, 1)]
+    if any(len(x) != 1 for x in ids):
+        raise ValueError(f"标签不是单 token：{ids}")
+    allowed = (mx.arange(model.model.embed_tokens.weight.shape[0]) == ids[0][0]) | (
+        mx.arange(model.model.embed_tokens.weight.shape[0]) == ids[1][0]
+    )
+
+    def restrict(_tokens, logits):
+        return mx.where(allowed, logits, -1e9)
+
+    checkpoint = Path("data/qwen_progress.json")
     labels = []
-    for i, (a, b, _) in enumerate(rows):
+    if len(rows) > 1 and checkpoint.exists():
+        saved = json.loads(checkpoint.read_text())
+        if saved.get("size") == len(rows) and saved.get("first") == list(rows[0][:2]):
+            labels = saved["labels"]
+    for i in range(len(labels), len(rows)):
+        a, b, _ = rows[i]
         text = tok.apply_chat_template(
             [{"role": "user", "content": prompt(a, b)}],
             tokenize=False,
@@ -32,11 +50,22 @@ def qwen(rows):
             enable_thinking=False,
         )
         answer = generate(
-            model, tok, prompt=text, max_tokens=4, sampler=make_sampler(temp=0)
+            model,
+            tok,
+            prompt=text,
+            max_tokens=1,
+            sampler=make_sampler(temp=0),
+            logits_processors=[restrict],
         ).strip()
         if answer not in ("0", "1"):
             raise ValueError(f"第{i + 1}条输出不符合格式 {answer!r}")
         labels.append(int(answer))
+        if len(rows) > 1 and (len(labels) % 10 == 0 or len(labels) == len(rows)):
+            dump(
+                checkpoint,
+                {"size": len(rows), "first": list(rows[0][:2]), "labels": labels},
+            )
+            print(f"Qwen 已完成 {len(labels)}/{len(rows)}", flush=True)
     return labels, 0.5
 
 

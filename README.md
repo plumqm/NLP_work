@@ -36,11 +36,11 @@ python audit.py
 2. TF-IDF 差异和乘积特征 + 线性 SVM。
 3. 共享权重的 Siamese-BiLSTM。每问最多 32 字，双向编码后掩码最大池化，拼接绝对差与逐元素乘积进行分类。学习率 0.003。
 4. [UER 中文 RoBERTa 两层版](https://huggingface.co/uer/chinese_roberta_L-2_H-128) 使用 BERT 句对分类架构，最多 64 个 token，学习率 0.00005。两个训练模型均用 AdamW、批量 128、3 轮，优先 MPS。不同设备与算子可能带来数值差异。
-5. [Qwen3-4B MLX 4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) 零样本、关闭思考、贪心解码、至多 4 个新 token。完整模板在 compare.py。只接受 0 或 1，异常输出中止并提示。预训练可能接触公开语料，报告需讨论污染风险。
+5. [Qwen3-4B MLX 4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) 零样本、关闭思考、贪心解码、至多 1 个新 token，并把候选 token 限定为 0 或 1。完整模板在 compare.py。只接受 0 或 1，保存推理进度，异常输出中止并提示。预训练可能接触公开语料，报告需讨论污染风险。
 
 ### 已完成的独立测试
 
-测试集 500 对，阈值由验证集固定后一次性评估。Qwen 结果待模型下载与实际运行完成后补充。
+测试集 500 对，阈值由验证集固定后一次性评估。Qwen 使用零样本约束解码完成 500 对推理，耗时 103.54 秒（含模型加载）。Qwen 本地推理环境为 MLX-LM 0.29.1 与 MLX 0.32.5。
 
 | 方法 | Accuracy | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
@@ -48,6 +48,7 @@ python audit.py
 | TF-IDF + SVM | 51.20% | 36.95% | 81.29% | 50.81% |
 | Siamese-BiLSTM | 60.20% | 42.36% | 78.71% | 55.08% |
 | 两层中文 RoBERTa | 42.20% | 32.55% | 80.65% | 46.38% |
+| Qwen3-4B 零样本 | 73.40% | 61.00% | 39.35% | 47.84% |
 
 这些阈值优化正类 F1，准确率普遍较低。不要只看一个指标。365 对高字符重合负例中，TF-IDF、双向 LSTM、轻量 RoBERTa 分别误报 356、282、286 对。轻量预训练模型表现不理想，本项目不将其解释为所有 BERT 模型的表现。
 
@@ -56,10 +57,10 @@ python audit.py
 先验证本地模型能输出合规标签。下列最后一条仅在所有方法和阈值固定后执行。运行耗时包含模型加载与预处理。
 
 ```bash
-uv pip install mlx-lm
+uv pip install -r requirements-llm.txt
 bash fetch.sh qwen
 python compare.py --pair '怎么还款' '如何办理还款' --methods qwen
 python compare.py --final --methods tfidf svm siamese bert qwen
 ```
 
-最终结果写入 results/final.json。`make_video.py` 根据实际命令行输出和结果生成 3 分钟演示视频，属于脚本化展示，运行前需安装 `pillow` 和 `imageio-ffmpeg`。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
+最终结果写入 results/final.json。`make_video.py` 根据实际命令行输出和结果生成 3 分钟演示视频，属于脚本化展示，运行前需安装 `requirements-video.txt`。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
