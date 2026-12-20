@@ -21,6 +21,19 @@ python audit.py
 
 已有权重时直接运行 compare.py 即可。用 --methods tfidf 可单独运行统计方法。TF-IDF 输出余弦相似度，神经网络输出正类 softmax 分值，分数不可跨模型直接比较。
 
+## 网页界面
+
+在项目根目录安装界面依赖并启动本地页面。界面默认运行五种方法，勾选框可关闭 Qwen 以缩短等待。页面只在本机 `127.0.0.1:7860` 监听，不提供公网共享。已在 Edge 中验证输入、示例填充和五种模型结果表。
+
+```bash
+source .venv/bin/activate
+uv pip install -r requirements-llm.txt
+uv pip install -r requirements-ui.txt
+python app.py
+```
+
+也可双击 `启动网页界面.command`，它会等待服务器就绪后用 Edge 打开页面。请先按照下文完成数据准备与模型训练。模型权重保持在本机 `models/`，未上传到仓库。
+
 ## 数据与公平性
 
 使用 [CLUE 的 AFQMC](https://github.com/CLUEbenchmark/CLUE#1-afqmc-蚂蚁金融语义相似度-ant-financial--question-matching-corpus)，由 fetch.sh 下载官方压缩包并校验 SHA-256。公开下载包没有单独的许可文件，仅用于本地课程实验，不随仓库分发。提交前需再核实使用条款。模型同样仅提供下载脚本。
