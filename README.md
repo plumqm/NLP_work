@@ -76,4 +76,4 @@ python compare.py --pair '怎么还款' '如何办理还款' --methods qwen
 python compare.py --final --methods tfidf svm siamese bert qwen
 ```
 
-最终结果写入 results/final.json。`make_video.py` 根据实际命令行输出和结果生成 3 分钟演示视频，属于脚本化展示，运行前需安装 `requirements-video.txt`。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
+最终结果写入 results/final.json。网页界面包含实时推理、独立测试指标、真实典型案例和方法说明，可按 `视频演示提纲.md` 录制 3～5 分钟的真实操作视频。先前由静态画面拼成的视频不符合演示要求，已经移除。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
