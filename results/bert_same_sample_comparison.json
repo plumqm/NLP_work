@@ -1,0 +1,120 @@
+{
+  "source": "Unused AFQMC official dev pairs, excluding train, validation and original holdout by unordered pair",
+  "size": 3816,
+  "positive": 1183,
+  "split_sha256": "59fa3c0cb1a24b78313ce6e9b240de5654e3d0d8da3401484228e1f70fb6ff77",
+  "device": "mps",
+  "training_config": {
+    "device": "mps",
+    "torch_version": "2.14.1",
+    "seed": 2026,
+    "learning_rate": 5e-05,
+    "planned_epochs": 12
+  },
+  "selected_validation": {
+    "epoch": 12,
+    "threshold": 0.21571776270866394,
+    "accuracy": 0.5336666666666666,
+    "precision": 0.37467018469656993,
+    "recall": 0.7683982683982684,
+    "f1": 0.5037247250798156,
+    "confusion": [
+      [
+        891,
+        1185
+      ],
+      [
+        214,
+        710
+      ]
+    ]
+  },
+  "model": {
+    "threshold": 0.21571776270866394,
+    "accuracy": 0.515461215932914,
+    "precision": 0.36078595317725753,
+    "recall": 0.7295012679628065,
+    "f1": 0.4827972027972028,
+    "confusion": [
+      [
+        1104,
+        1529
+      ],
+      [
+        320,
+        863
+      ]
+    ],
+    "macro_f1": 0.5135208592245811
+  },
+  "all_positive_baseline": {
+    "accuracy": 0.3100104821802935,
+    "precision": 0.3100104821802935,
+    "recall": 1.0,
+    "f1": 0.47329465893178635,
+    "confusion": [
+      [
+        0,
+        2633
+      ],
+      [
+        0,
+        1183
+      ]
+    ],
+    "macro_f1": 0.23664732946589317
+  },
+  "positive_f1_difference": 0.009502543865416435,
+  "original_3epoch_eval_device": "mps",
+  "original_3epoch_model": {
+    "threshold": 0.23867061734199524,
+    "accuracy": 0.4310796645702306,
+    "precision": 0.33322079675894667,
+    "recall": 0.834319526627219,
+    "f1": 0.4762364294330519,
+    "confusion": [
+      [
+        658,
+        1975
+      ],
+      [
+        196,
+        987
+      ]
+    ],
+    "macro_f1": 0.42681910373287235
+  },
+  "original_3epoch_validation": {
+    "threshold": 0.23867061734199524,
+    "accuracy": 0.43333333333333335,
+    "precision": 0.33432963279248507,
+    "recall": 0.8474025974025974,
+    "f1": 0.47948560930802203,
+    "confusion": [
+      [
+        517,
+        1559
+      ],
+      [
+        141,
+        783
+      ]
+    ],
+    "epoch": 3,
+    "device": "mps",
+    "elapsed_seconds": 24.13
+  },
+  "f1_difference_12_vs_3": 0.006560773364150896,
+  "bootstrap": {
+    "repeats": 20000,
+    "seed": 2026,
+    "fixed_baseline_95_ci": [
+      -0.01067924273809312,
+      0.029461680649250033
+    ],
+    "resampled_baseline_95_ci": [
+      -0.005136023356392882,
+      0.024128144754887282
+    ]
+  }
+}

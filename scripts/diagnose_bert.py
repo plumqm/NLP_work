@@ -20,6 +20,7 @@ def main():
     net, encode, lr = build("bert", fit)
     lr = float(os.getenv("BERT_DIAG_LR", lr))
     epochs = int(os.getenv("BERT_DIAG_EPOCHS", "12"))
+    patience = int(os.getenv("BERT_DIAG_PATIENCE", "0"))
     output = Path(os.getenv("BERT_DIAG_OUTPUT", "results/bert_diagnostic.json"))
     checkpoint = os.getenv("BERT_DIAG_CHECKPOINT")
     net.to(device)
@@ -30,12 +31,14 @@ def main():
     vy = torch.tensor([r[2] for r in val], device=device)
     records = []
     best_f1 = -1.0
+    best_epoch = 0
     config = {
         "device": device,
         "torch_version": str(torch.__version__),
         "seed": SEED,
         "learning_rate": lr,
         "planned_epochs": epochs,
+        "patience": patience,
     }
     for epoch in range(1, epochs + 1):
         net.train()
@@ -68,16 +71,25 @@ def main():
             **m,
         }
         records.append(record)
-        if checkpoint and m["f1"] > best_f1:
+        if m["f1"] > best_f1:
             best_f1 = m["f1"]
-            torch.save(
-                {"weights": net.state_dict(), "validation": m, "config": config},
-                checkpoint,
-            )
+            best_epoch = epoch
+            if checkpoint:
+                torch.save(
+                    {"weights": net.state_dict(), "validation": m, "config": config},
+                    checkpoint,
+                )
+        early_stop = bool(patience and epoch - best_epoch >= patience)
+        stop_reason = "early_stop" if early_stop else "epoch_limit" if epoch == epochs else None
         print(json.dumps(record, ensure_ascii=False), flush=True)
         output.write_text(
-            json.dumps({**config, "epochs": records}, indent=2) + "\n"
+            json.dumps(
+                {**config, "best_epoch": best_epoch, "stop_reason": stop_reason, "epochs": records},
+                indent=2,
+            ) + "\n"
         )
+        if early_stop:
+            break
 
 
 if __name__ == "__main__":
