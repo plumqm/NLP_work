@@ -2,6 +2,7 @@
 
 import json
 import time
+from functools import partial
 from pathlib import Path
 
 import gradio as gr
@@ -20,11 +21,15 @@ CASE_IDS = [
     ("字面相近 · 业务对象不同", 37),
     ("同义问句 · 大模型漏判", 7),
 ]
+LIVE_EXAMPLES = [
+    ("身份证过期能否使用借呗", 8),
+    ("借呗与花呗提额", 37),
+]
 CSS = """
 .gradio-container {max-width: 1140px !important; margin: auto !important;}
-.hero {background: linear-gradient(125deg,#153e69,#2778b8);padding:32px 38px;border-radius:20px;margin:12px 0 24px;}
+.hero {background: linear-gradient(125deg,#153e69,#2778b8);padding:20px 28px;border-radius:16px;margin:12px 0 16px;}
 .hero h1 {font-size:30px;margin:0 0 8px;color:#fff!important;}
-.hero p {font-size:15px;margin:0;color:#eaf3ff!important;}
+.example-row {margin-bottom:4px;}
 .note {color:#556579;font-size:14px;line-height:1.7;}
 .metric-group {background:#fff;border:1px solid #dce5ee;border-radius:12px;padding:18px 20px;}
 .metric-row {display:grid;grid-template-columns:180px 1fr;gap:16px;margin:13px 0;align-items:center;}
@@ -111,9 +116,13 @@ def confusion_view(name):
     return f"### {name} 的 500 条测试结果\n- 真负例 {tn}，误报 {fp}\n- 漏报 {fn}，真正例 {tp}\n- 准确率 {m['accuracy']:.2%}，正类 F1 {m['f1']:.2%}\n\n误报是把不同意图判成相同；漏报是把相同意图判成不同。"
 
 
+def load_pair(index):
+    return json.loads(Path("data/holdout.json").read_text())[index]
+
+
 def case_view(choice):
     idx = dict(CASE_IDS)[choice]
-    a, b, y = json.loads(Path("data/holdout.json").read_text())[idx]
+    a, b, y = load_pair(idx)
     rows = []
     for key, label in METHODS:
         p = json.loads(Path(f"data/{key}_predictions.json").read_text())[idx]
@@ -133,8 +142,6 @@ def case_view(choice):
     return (
         f"**问句甲**　{a}\n\n**问句乙**　{b}\n\n**数据集标签**　{'相同意图' if y else '不同意图'}",
         rows,
-        a,
-        b,
     )
 
 
@@ -142,11 +149,15 @@ def build_demo():
     _metrics, result_rows, bars = load_results()
     with gr.Blocks(title="中文短文本语义匹配", fill_width=True) as demo:
         gr.HTML(
-            '<div class="hero"><h1>中文短文本语义匹配</h1><p>五种方法 · 真实推理 · 独立测试与典型错误</p></div>'
+            '<div class="hero"><h1>中文短文本语义匹配</h1></div>'
         )
         with gr.Tabs():
             with gr.Tab("实时演示"):
-                gr.Markdown("输入两条问句，点击按钮执行模型。下方示例也可直接填入。")
+                gr.Markdown("输入两条问句，或选择一个示例。")
+                with gr.Row(elem_classes="example-row"):
+                    example_buttons = [
+                        gr.Button(label, size="sm") for label, _ in LIVE_EXAMPLES
+                    ]
                 with gr.Row():
                     a = gr.Textbox(
                         label="问句甲", placeholder="例如：借呗怎么提前还款？", lines=2
@@ -157,24 +168,45 @@ def build_demo():
                 with gr.Row():
                     include = gr.Checkbox(label="同时运行 Qwen3-4B", value=True)
                     button = gr.Button("开始比较", variant="primary")
-                summary = gr.Markdown("等待输入。")
+                summary = gr.Markdown(visible=False)
                 table = gr.Dataframe(
                     headers=["方法", "判断", "模型分数", "判定阈值", "本次耗时或错误"],
                     datatype=["str"] * 5,
                     interactive=False,
                     wrap=True,
                     label="各方法输出",
+                    visible=False,
                 )
-                gr.Examples(
-                    examples=[
-                        ["借呗怎么提前还款", "如何提前还借呗"],
-                        ["借呗能提前还款吗", "借呗怎么申请延期还款"],
-                    ],
-                    inputs=[a, b],
-                    label="填入示例",
-                )
+
+                def clear_results():
+                    return gr.update(value="", visible=False), gr.update(
+                        value=[], visible=False
+                    )
+
+                def select_example(index):
+                    first, second, _ = load_pair(index)
+                    return first, second, *clear_results()
+
+                def compare_live(first, second, run_qwen):
+                    message, rows = run_models(first, second, run_qwen)
+                    return gr.update(value=message, visible=True), gr.update(
+                        value=rows, visible=True
+                    )
+
+                for example, (_, index) in zip(example_buttons, LIVE_EXAMPLES):
+                    example.click(
+                        partial(select_example, index),
+                        outputs=[a, b, summary, table],
+                        concurrency_id="live-demo",
+                    )
+                for field in (a, b, include):
+                    field.input(
+                        clear_results, outputs=[summary, table],
+                        concurrency_id="live-demo", show_progress="hidden",
+                    )
                 button.click(
-                    run_models, [a, b, include], [summary, table], concurrency_limit=1
+                    compare_live, [a, b, include], [summary, table],
+                    concurrency_id="live-demo", concurrency_limit=1,
                 )
             with gr.Tab("实验结果"):
                 gr.Markdown(
@@ -216,11 +248,9 @@ def build_demo():
                     label="五种方法在该样本上的结果",
                     value=initial[1],
                 )
-                fill = gr.Button("将案例填入实时演示")
                 case_choice.change(
-                    lambda x: case_view(x)[:2], case_choice, [case_text, case_table]
+                    case_view, case_choice, [case_text, case_table]
                 )
-                fill.click(lambda x: case_view(x)[2:], case_choice, [a, b])
                 gr.Markdown(
                     "**观察重点**　高字面重合会造成误报；Qwen 较谨慎，也会漏判部分同义句。请结合标签解释，避免仅凭单个例子评价模型。"
                 )
