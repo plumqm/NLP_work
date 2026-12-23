@@ -4,6 +4,7 @@ import json
 import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
+from html import escape
 from pathlib import Path
 
 import gradio as gr
@@ -44,6 +45,15 @@ CSS = """
 .bar {height:100%;border-radius:7px;background:#3175b8;}
 .bar.f1 {background:#e78b3e;}
 .metric-value {min-width:52px;text-align:right;font-weight:600;}
+.confusion-panel {max-width:700px;}
+.confusion-matrix {width:100%;table-layout:fixed;border-collapse:separate;border-spacing:5px;}
+.confusion-matrix caption {text-align:left;font-weight:600;margin-bottom:6px;}
+.confusion-matrix th, .confusion-matrix td {text-align:center;padding:10px 6px;}
+.confusion-matrix th {color:var(--body-text-color);font-weight:600;}
+.confusion-matrix td {border-radius:8px;color:#203344;background:#e7eff7;}
+.confusion-matrix td.error-cell {color:#643919;background:#fff0df;}
+.confusion-matrix td strong {display:block;font-size:1.5rem;font-variant-numeric:tabular-nums;}
+.confusion-matrix td span {font-size:.83rem;}
 """
 
 
@@ -121,7 +131,25 @@ def confusion_view(name):
     key = {label: key for key, label in METHODS}[name]
     m = json.loads(Path("results/final.json").read_text())[key]
     (tn, fp), (fn, tp) = m["confusion"]
-    return f"### {name} 的 500 条测试结果\n- 真负例 {tn}，误报 {fp}\n- 漏报 {fn}，真正例 {tp}\n- 准确率 {m['accuracy']:.2%}，正类 F1 {m['f1']:.2%}\n\n误报是把不同意图判成相同；漏报是把相同意图判成不同。"
+    total = tn + fp + fn + tp
+    return f"""
+    <div class="confusion-panel">
+      <table class="confusion-matrix">
+        <caption>{escape(name)} 的混淆矩阵（{total} 对）</caption>
+        <thead><tr><th scope="col">真实类别 ↓ / 预测类别 →</th>
+          <th scope="col">预测不同</th><th scope="col">预测相同</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">真实不同</th>
+            <td><strong>{tn}</strong><span>真负例</span></td>
+            <td class="error-cell"><strong>{fp}</strong><span>误报</span></td></tr>
+          <tr><th scope="row">真实相同</th>
+            <td class="error-cell"><strong>{fn}</strong><span>漏报</span></td>
+            <td><strong>{tp}</strong><span>真正例</span></td></tr>
+        </tbody>
+      </table>
+      <p>准确率 {m['accuracy']:.2%} · 正类 F1 {m['f1']:.2%}</p>
+    </div>
+    """
 
 
 def load_pair(index):
@@ -233,7 +261,7 @@ def build_demo():
                     value="Siamese-BiLSTM",
                     label="查看某方法的混淆矩阵",
                 )
-                detail = gr.Markdown(confusion_view("Siamese-BiLSTM"))
+                detail = gr.HTML(confusion_view("Siamese-BiLSTM"))
                 choice.change(confusion_view, choice, detail)
                 gr.Markdown(
                     "**读图提示**　Qwen 的准确率最高，但相同意图的召回率只有 39.35%；双向 LSTM 的正类 F1 最高，为 55.08%。"
