@@ -26,6 +26,9 @@ PAPERS = [
         "https://arxiv.org/pdf/1810.04805",
     ),
     ("04_Qwen3", "Qwen3 Technical Report", "https://arxiv.org/pdf/2505.09388"),
+    ("05_PKU_Diff", "融合语境语义差异特征的短文本匹配模型", "https://xbna.pku.edu.cn/CN/article/downloadArticleFile.do?attachType=PDF&id=3824"),
+    ("06_Question_Matching", "基于渐进机器学习的中文问句匹配方法", "https://cje.ustb.edu.cn/cn/article/pdf/preview/10.13374/j.issn2095-9389.2023.11.05.002.pdf"),
+    ("07_SBERT", "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks", "https://arxiv.org/pdf/1908.10084"),
 ]
 previous = (
     json.loads((ROOT / "manifest.json").read_text())
@@ -101,6 +104,9 @@ for folder, title, source in PAPERS:
             "chunks": len(chunks),
         }
     )
+for folder, paper in previous_papers.items():
+    if folder not in {item[0] for item in PAPERS}:
+        manifest["papers"].append(paper)
 (ROOT / "manifest.json").write_text(
     json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
 )

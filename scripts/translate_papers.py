@@ -85,6 +85,10 @@ def main(limit):
     for directory in sorted(ROOT.glob("0*_*")):
         alignment = directory / "alignment.jsonl"
         rows = [json.loads(line) for line in alignment.read_text().splitlines()]
+        if directory.name in {"05_PKU_Diff", "06_Question_Matching"}:
+            for row in rows:
+                row.update(translated_text=row["source_text"], status="done", model="原文为中文，无需翻译")
+            save_alignment(alignment, rows)
         state[alignment] = {"rows": rows, "lock": Lock()}
         jobs += [
             (alignment, i, row) for i, row in enumerate(rows) if row["status"] != "done"
