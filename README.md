@@ -77,3 +77,9 @@ python compare.py --final --methods tfidf svm siamese bert qwen
 ```
 
 最终结果写入 results/final.json。网页界面包含实时推理、独立测试指标、真实典型案例和方法说明，可按 `视频演示提纲.md` 录制 3～5 分钟的真实操作视频。先前由静态画面拼成的视频不符合演示要求，已经移除。仓库忽略数据、权重和虚拟环境。报告应注明 AI 辅助方案设计、编程和调试的范围，并记录本人实际核查的样本、代码和复现实验。
+
+## 技术报告与论文语料
+
+[技术报告 PDF](report/技术报告.pdf) 和 [可编辑 Markdown](report/技术报告.md) 按实际测试结果编写。报告中的高重合负例和自助采样统计可运行 `python scripts/analyze_test.py` 复现。PDF 可先安装 `report/requirements-report.txt`，再运行 `python report/build_pdf.py` 重建。
+
+四篇论文的原始 PDF、逐页提取文本、DeepSeek API 全文中文译文、页码对应与术语表保存在本机 `论文语料/`。该目录不上传到公开仓库。`scripts/prepare_papers.py` 可下载并提取原文，`scripts/translate_papers.py` 在配置 DeepSeek API 密钥后会跳过已完成片段，继续未完成翻译。报告以原文论文和本机实验文件核查事实与数字。

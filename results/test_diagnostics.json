@@ -1,0 +1,29 @@
+{
+  "high_overlap_negative_count": 67,
+  "high_overlap_negative_errors": {
+    "tfidf": 67,
+    "svm": 54,
+    "siamese": 51,
+    "bert": 49,
+    "qwen": 24
+  },
+  "macro_f1": {
+    "tfidf": 0.4397045199865691,
+    "svm": 0.5119687660010241,
+    "siamese": 0.5967594862837435,
+    "bert": 0.41846192233548907,
+    "qwen": 0.6499539413080668
+  },
+  "paired_bootstrap_qwen_minus_siamese_95pct": {
+    "accuracy": [
+      0.07799999999999996,
+      0.18599999999999994
+    ],
+    "positive_f1": [
+      -0.15336074233983404,
+      0.0047491873884772315
+    ]
+  },
+  "bootstrap_seed": 2026,
+  "bootstrap_replicates": 2000
+}
