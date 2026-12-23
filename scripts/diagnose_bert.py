@@ -21,6 +21,7 @@ def main():
     lr = float(os.getenv("BERT_DIAG_LR", lr))
     epochs = int(os.getenv("BERT_DIAG_EPOCHS", "12"))
     output = Path(os.getenv("BERT_DIAG_OUTPUT", "results/bert_diagnostic.json"))
+    checkpoint = os.getenv("BERT_DIAG_CHECKPOINT")
     net.to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=lr)
     x = encode(fit)
@@ -28,6 +29,14 @@ def main():
     y = torch.tensor([r[2] for r in fit])
     vy = torch.tensor([r[2] for r in val], device=device)
     records = []
+    best_f1 = -1.0
+    config = {
+        "device": device,
+        "torch_version": str(torch.__version__),
+        "seed": SEED,
+        "learning_rate": lr,
+        "planned_epochs": epochs,
+    }
     for epoch in range(1, epochs + 1):
         net.train()
         loss_sum = 0.0
@@ -59,9 +68,15 @@ def main():
             **m,
         }
         records.append(record)
+        if checkpoint and m["f1"] > best_f1:
+            best_f1 = m["f1"]
+            torch.save(
+                {"weights": net.state_dict(), "validation": m, "config": config},
+                checkpoint,
+            )
         print(json.dumps(record, ensure_ascii=False), flush=True)
         output.write_text(
-            json.dumps({"device": device, "learning_rate": lr, "epochs": records}, indent=2) + "\n"
+            json.dumps({**config, "epochs": records}, indent=2) + "\n"
         )
 
 

@@ -1,0 +1,68 @@
+{
+  "source": "Unused AFQMC official dev pairs, excluding train, validation and original holdout by unordered pair",
+  "size": 3816,
+  "positive": 1183,
+  "split_sha256": "59fa3c0cb1a24b78313ce6e9b240de5654e3d0d8da3401484228e1f70fb6ff77",
+  "device": "mps",
+  "training_config": {
+    "device": "mps",
+    "torch_version": "2.14.1",
+    "seed": 2026,
+    "learning_rate": 5e-05,
+    "planned_epochs": 12
+  },
+  "selected_validation": {
+    "epoch": 12,
+    "threshold": 0.21571776270866394,
+    "accuracy": 0.5336666666666666,
+    "precision": 0.37467018469656993,
+    "recall": 0.7683982683982684,
+    "f1": 0.5037247250798156,
+    "confusion": [
+      [
+        891,
+        1185
+      ],
+      [
+        214,
+        710
+      ]
+    ]
+  },
+  "model": {
+    "threshold": 0.21571776270866394,
+    "accuracy": 0.515461215932914,
+    "precision": 0.36078595317725753,
+    "recall": 0.7295012679628065,
+    "f1": 0.4827972027972028,
+    "confusion": [
+      [
+        1104,
+        1529
+      ],
+      [
+        320,
+        863
+      ]
+    ],
+    "macro_f1": 0.5135208592245811
+  },
+  "all_positive_baseline": {
+    "accuracy": 0.3100104821802935,
+    "precision": 0.3100104821802935,
+    "recall": 1.0,
+    "f1": 0.47329465893178635,
+    "confusion": [
+      [
+        0,
+        2633
+      ],
+      [
+        0,
+        1183
+      ]
+    ],
+    "macro_f1": 0.23664732946589317
+  },
+  "positive_f1_difference": 0.009502543865416435
+}
