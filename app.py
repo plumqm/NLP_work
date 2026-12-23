@@ -2,12 +2,16 @@
 
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from pathlib import Path
 
 import gradio as gr
 
 from compare import infer
+
+# Keep MLX's generation stream on the thread that created it.
+QWEN_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="qwen")
 
 METHODS = [
     ("tfidf", "TF-IDF 余弦"),
@@ -55,7 +59,11 @@ def run_models(a, b, include_qwen):
             continue
         try:
             start = time.perf_counter()
-            values, threshold = infer(key, [(a, b, None)])
+            pair = [(a, b, None)]
+            if key == "qwen":
+                values, threshold = QWEN_WORKER.submit(infer, key, pair).result()
+            else:
+                values, threshold = infer(key, pair)
             value = float(values[0])
             rows.append(
                 [
